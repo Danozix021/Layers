@@ -12,13 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9963c73394fcb8f42983c6036f8756bd, type: 3}
   m_Name: WallSettings
   m_EditorClassIdentifier: Assembly-CSharp::Layers.Walls.WallSettings
-  columns: 18
-  rows: 9
+  columns: 32
+  rows: 18
   chunkSize: 1
   chunkGap: 0.1
   layers:
   - {fileID: 11400000, guid: 7ed371e3057d0e742977ea4e7b202ba2, type: 2}
   - {fileID: 11400000, guid: 37330d72b594d2a4abaf4ecacca2e86c, type: 2}
+  layerFinishThreshold: 0.95
   bareWallColor: {r: 0.35, g: 0.33, b: 0.3, a: 1}
   minDamagedScale: 0.85
   screenMargin: 0.03

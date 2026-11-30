@@ -36,6 +36,15 @@ namespace Layers.Walls
         private int builtRows;
         private bool tuningChanged;
 
+        // Cleared chunks per layer. Derived from State (see RecountProgress), so it never needs saving.
+        private int[] clearedCounts = Array.Empty<int>();
+
+        /// <summary>
+        /// The only layer that can take damage: the topmost layer that isn't finished.
+        /// Equals LayerCount once every layer is finished.
+        /// </summary>
+        public int ActiveLayer { get; private set; }
+
         public WallSettings Settings => settings;
         public WallState State { get; private set; }
         public int LayerCount => layers.Count;
@@ -88,16 +97,18 @@ namespace Layers.Walls
             builtColumns = settings.Columns;
             builtRows = settings.Rows;
             State = new WallState(builtColumns, builtRows, maxHp.ToArray());
+            RecountProgress();
             Rebuilt?.Invoke();
         }
 
         /// <summary>Damages the topmost remaining layer of a cell. Returns true if that layer was cleared.</summary>
         public bool ApplyDamage(int cell, float amount)
         {
-            if (State == null || amount <= 0f) return false;
+            if (State == null || amount <= 0f || ActiveLayer >= layers.Count) return false;
 
+            // Deeper layers showing through gaps are locked until the active layer is finished.
             int layer = State.GetTopLayer(cell);
-            if (layer >= layers.Count) return false;
+            if (layer != ActiveLayer) return false;
 
             float hp = Mathf.Max(0f, State.GetHp(layer, cell) - amount);
             State.SetHp(layer, cell, hp);
@@ -105,7 +116,49 @@ namespace Layers.Walls
 
             if (hp > 0f) return false;
             ChunkCleared?.Invoke(cell, layer);
+            clearedCounts[layer]++;
+            TryFinishActiveLayer();
             return true;
+        }
+
+        // Once enough of the active layer is removed, clears its leftovers and unlocks the layer below.
+        private void TryFinishActiveLayer()
+        {
+            if (State == null || ActiveLayer >= layers.Count) return;
+
+            int cellCount = State.CellCount;
+            int required = Mathf.Clamp(Mathf.CeilToInt(settings.LayerFinishThreshold * cellCount), 1, cellCount);
+            int layer = ActiveLayer;
+            if (clearedCounts[layer] < required) return;
+
+            for (int cell = 0; cell < cellCount; cell++)
+            {
+                if (State.GetHp(layer, cell) <= 0f) continue;
+                State.SetHp(layer, cell, 0f);
+                ChunkCleared?.Invoke(cell, layer);
+            }
+
+            clearedCounts[layer] = cellCount;
+            ActiveLayer = layer + 1;
+        }
+
+        // Rebuilds cleared counts and the active layer from State.
+        private void RecountProgress()
+        {
+            clearedCounts = new int[layers.Count];
+            ActiveLayer = layers.Count;
+
+            for (int layer = layers.Count - 1; layer >= 0; layer--)
+            {
+                int cleared = 0;
+                for (int cell = 0; cell < State.CellCount; cell++)
+                {
+                    if (State.GetHp(layer, cell) <= 0f) cleared++;
+                }
+
+                clearedCounts[layer] = cleared;
+                if (cleared < State.CellCount) ActiveLayer = layer;
+            }
         }
 
         /// <summary>
@@ -167,8 +220,15 @@ namespace Layers.Walls
             if (!tuningChanged || State == null) return;
             tuningChanged = false;
 
-            if (StructureChanged()) Build();
-            else AppearanceChanged?.Invoke();
+            if (StructureChanged())
+            {
+                Build();
+                return;
+            }
+
+            // A lowered finish threshold may already be met.
+            TryFinishActiveLayer();
+            AppearanceChanged?.Invoke();
         }
 
         // True when the grid, the layer stack or any layer's HP no longer matches what was built.

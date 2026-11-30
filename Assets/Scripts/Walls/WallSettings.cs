@@ -27,6 +27,12 @@ namespace Layers.Walls
         [Tooltip("Layer stack, top layer first. Empty slots are skipped.")]
         [SerializeField] private WallMaterialDefinition[] layers = Array.Empty<WallMaterialDefinition>();
 
+        [Header("Progress")]
+        [Tooltip("Fraction of a layer's chunks that must be removed to finish it. When reached, the layer's " +
+                 "leftover chunks clear automatically and the layer below can be scraped. " +
+                 "Until then, the layer below takes no damage.")]
+        [SerializeField, Range(0.1f, 1f)] private float layerFinishThreshold = 0.95f;
+
         [Header("Look (visual only)")]
         [Tooltip("Color shown where every layer has been scraped away.")]
         [SerializeField] private Color bareWallColor = new Color(0.35f, 0.33f, 0.30f);
@@ -45,6 +51,7 @@ namespace Layers.Walls
         public float ChunkSize => chunkSize;
         public float ChunkGap => chunkGap;
         public IReadOnlyList<WallMaterialDefinition> Layers => layers;
+        public float LayerFinishThreshold => layerFinishThreshold;
         public Color BareWallColor => bareWallColor;
         public float MinDamagedScale => minDamagedScale;
         public float ScreenMargin => screenMargin;
