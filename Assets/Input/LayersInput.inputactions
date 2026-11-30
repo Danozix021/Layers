@@ -1,0 +1,55 @@
+{
+    "version": 1,
+    "name": "LayersInput",
+    "maps": [
+        {
+            "name": "Scraper",
+            "id": "540f0e1e-db68-4812-9b3d-0267e8868237",
+            "actions": [
+                {
+                    "name": "Scrape",
+                    "type": "Button",
+                    "id": "dbbfac40-1802-4ef5-8ab3-a530fe56e1eb",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Point",
+                    "type": "Value",
+                    "id": "9276076e-8fe6-4119-bbc9-d55c26812af6",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "5d2424fc-87ba-4538-afef-243572e3b638",
+                    "path": "<Mouse>/leftButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Scrape",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "8e64dd40-f58b-4b6c-b6bc-c7a9ea8fbb66",
+                    "path": "<Pointer>/position",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Point",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}
