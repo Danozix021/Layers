@@ -12,8 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6186988a7ef8be4abe50c35d9fc78e0, type: 3}
   m_Name: ScraperSettings
   m_EditorClassIdentifier: Assembly-CSharp::Layers.Scraper.ScraperSettings
-  followSmoothTime: 0.08
+  followSmoothTime: 0.178
   maxFollowSpeed: 200
+  damage: 10
   width: 0.8
   idleColor: {r: 1, g: 1, b: 1, a: 0.35}
   heldColor: {r: 1, g: 0.85, b: 0.3, a: 0.9}

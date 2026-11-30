@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 6621838159117294640}
   - component: {fileID: 511287575042531563}
   - component: {fileID: 4619436347091365197}
+  - component: {fileID: 132293675460741834}
   m_Layer: 0
   m_Name: Scraper
   m_TagString: Untagged
@@ -170,3 +171,19 @@ MonoBehaviour:
   settings: {fileID: 11400000, guid: 03da114d1f33b2b40a7f90ac33b70f8b, type: 2}
   input: {fileID: 6621838159117294640}
   spriteRenderer: {fileID: 4950661232210748267}
+--- !u!114 &132293675460741834
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7006272786910006705}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 861e645c0072946499fee2d6df1fdd73, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Layers.Scraper.ScraperDamage
+  settings: {fileID: 11400000, guid: 03da114d1f33b2b40a7f90ac33b70f8b, type: 2}
+  input: {fileID: 6621838159117294640}
+  movement: {fileID: 511287575042531563}
+  surface: {fileID: 0}

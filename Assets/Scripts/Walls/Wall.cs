@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Layers.Core;
 using UnityEngine;
 
 namespace Layers.Walls
@@ -9,8 +10,11 @@ namespace Layers.Walls
     /// No visuals here. WallView listens to the events below.
     /// The wall is centered on this transform; rotation and scale are not supported.
     /// </summary>
-    public class Wall : MonoBehaviour
+    public class Wall : MonoBehaviour, IScrapeSurface
     {
+        // Safety cap on sweep samples per call, in case the scraper jumps a huge distance in one frame.
+        private const int MaxSweepSteps = 512;
+
         [Tooltip("Grid, layer stack and look of this wall.")]
         [SerializeField] private WallSettings settings;
 
@@ -102,6 +106,57 @@ namespace Layers.Walls
             if (hp > 0f) return false;
             ChunkCleared?.Invoke(cell, layer);
             return true;
+        }
+
+        /// <summary>
+        /// Sweeps a round scraper head along a path. Damage is per distance travelled, so one full
+        /// pass over a chunk deals the same damage at any speed, and holding still deals none.
+        /// </summary>
+        public void Scrape(Vector2 from, Vector2 to, float radius, float damagePerUnit)
+        {
+            if (State == null || radius <= 0f || damagePerUnit <= 0f) return;
+
+            float distance = Vector2.Distance(from, to);
+            if (distance <= 0f) return;
+
+            // Sample often enough that no chunk is skipped between samples.
+            float maxStep = Mathf.Max(0.001f, Mathf.Min(settings.ChunkSize, radius) * 0.5f);
+            int steps = Mathf.Clamp(Mathf.CeilToInt(distance / maxStep), 1, MaxSweepSteps);
+            float damagePerStep = damagePerUnit * distance / steps;
+
+            for (int i = 0; i < steps; i++)
+            {
+                Vector2 point = Vector2.Lerp(from, to, (i + 0.5f) / steps);
+                DamageCircle(point, radius, damagePerStep);
+            }
+        }
+
+        // Damages every cell whose square overlaps the circle.
+        private void DamageCircle(Vector2 worldCenter, float radius, float amount)
+        {
+            float size = settings.ChunkSize;
+            Vector2 local = worldCenter - BottomLeft;
+
+            int minColumn = Mathf.Max(0, Mathf.FloorToInt((local.x - radius) / size));
+            int maxColumn = Mathf.Min(State.Columns - 1, Mathf.FloorToInt((local.x + radius) / size));
+            int minRow = Mathf.Max(0, Mathf.FloorToInt((local.y - radius) / size));
+            int maxRow = Mathf.Min(State.Rows - 1, Mathf.FloorToInt((local.y + radius) / size));
+            float radiusSquared = radius * radius;
+
+            for (int row = minRow; row <= maxRow; row++)
+            {
+                float closestY = Mathf.Clamp(local.y, row * size, (row + 1) * size);
+                float dy = local.y - closestY;
+
+                for (int column = minColumn; column <= maxColumn; column++)
+                {
+                    float closestX = Mathf.Clamp(local.x, column * size, (column + 1) * size);
+                    float dx = local.x - closestX;
+                    if (dx * dx + dy * dy > radiusSquared) continue;
+
+                    ApplyDamage(State.CellIndex(column, row), amount);
+                }
+            }
         }
 
         // Called from OnValidate, where creating or destroying objects is not allowed, so defer to Update.

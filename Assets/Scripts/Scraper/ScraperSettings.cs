@@ -18,6 +18,10 @@ namespace Layers.Scraper
         [SerializeField, Min(0.1f)] private float maxFollowSpeed = 200f;
 
         [Header("Stats")]
+        [Tooltip("HP removed per world unit the scraper is dragged over a chunk. " +
+                 "One full pass over a chunk deals about Damage x (chunk size + Width).")]
+        [SerializeField, Min(0f)] private float damage = 10f;
+
         [Tooltip("Diameter of the area the scraper covers, in world units.")]
         [SerializeField, Min(0.01f)] private float width = 0.8f;
 
@@ -30,6 +34,7 @@ namespace Layers.Scraper
 
         public float FollowSmoothTime => followSmoothTime;
         public float MaxFollowSpeed => maxFollowSpeed;
+        public float Damage => damage;
         public float Width => width;
         public Color IdleColor => idleColor;
         public Color HeldColor => heldColor;

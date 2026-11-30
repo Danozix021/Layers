@@ -13,7 +13,8 @@ namespace Layers.EditorTools
 {
     /// <summary>
     /// Menu item that creates the scraping prototype: placeholder sprites, data assets, prefabs and scene.
-    /// Safe to re-run: existing sprites, data assets and prefabs are kept so your tuning is never overwritten.
+    /// Safe to re-run: existing sprites, data assets and prefabs are kept so your tuning is never overwritten
+    /// (prefabs only get components that a newer prototype step added).
     /// Only the scene is rebuilt (after asking).
     /// </summary>
     public static class PrototypeSetup
@@ -40,7 +41,8 @@ namespace Layers.EditorTools
         {
             if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog(
                     "Rebuild ScrapePrototype scene?",
-                    "The scene will be rebuilt from scratch. Data assets and prefabs are kept as they are.",
+                    "The scene will be rebuilt from scratch. Data assets and prefabs are kept; " +
+                    "prefabs only get components they are missing.",
                     "Rebuild", "Cancel"))
             {
                 return;
@@ -167,6 +169,7 @@ namespace Layers.EditorTools
             var scraperPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ScraperPrefabPath);
             var scraperGo = (GameObject)PrefabUtility.InstantiatePrefab(scraperPrefab, scene);
             SetReference(scraperGo.GetComponent<ScraperInput>(), "worldCamera", cam);
+            SetReference(scraperGo.GetComponent<ScraperDamage>(), "surface", wall);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
         }
@@ -200,11 +203,30 @@ namespace Layers.EditorTools
             return null;
         }
 
+        // Creates the Scraper prefab, or adds any components a newer prototype step needs to the existing one.
         private static void GetOrCreateScraperPrefab()
         {
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(ScraperPrefabPath) != null) return;
-
             var settings = AssetDatabase.LoadAssetAtPath<ScraperSettings>(ScraperSettingsPath);
+            bool exists = AssetDatabase.LoadAssetAtPath<GameObject>(ScraperPrefabPath) != null;
+            GameObject root = exists
+                ? PrefabUtility.LoadPrefabContents(ScraperPrefabPath)
+                : CreateScraperObject(settings);
+
+            if (root.GetComponent<ScraperDamage>() == null)
+            {
+                var damage = root.AddComponent<ScraperDamage>();
+                SetReference(damage, "settings", settings);
+                SetReference(damage, "input", root.GetComponent<ScraperInput>());
+                SetReference(damage, "movement", root.GetComponent<ScraperMovement>());
+            }
+
+            PrefabUtility.SaveAsPrefabAsset(root, ScraperPrefabPath);
+            if (exists) PrefabUtility.UnloadPrefabContents(root);
+            else Object.DestroyImmediate(root);
+        }
+
+        private static GameObject CreateScraperObject(ScraperSettings settings)
+        {
             var circle = AssetDatabase.LoadAssetAtPath<Sprite>(CircleSpritePath);
 
             var root = new GameObject("Scraper");
@@ -228,8 +250,7 @@ namespace Layers.EditorTools
             SetReference(view, "input", input);
             SetReference(view, "spriteRenderer", spriteRenderer);
 
-            PrefabUtility.SaveAsPrefabAsset(root, ScraperPrefabPath);
-            Object.DestroyImmediate(root);
+            return root;
         }
 
         // ---------- Helpers ----------
