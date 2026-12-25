@@ -1,12 +1,15 @@
 using System;
 using System.IO;
+using Layers.Economy;
 using Layers.Scraper;
+using Layers.UI;
 using Layers.Walls;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace Layers.EditorTools
@@ -35,6 +38,13 @@ namespace Layers.EditorTools
         private const string InputActionsPath = InputFolder + "/LayersInput.inputactions";
         private const string ScraperPrefabPath = PrefabFolder + "/Scraper.prefab";
         private const int ScraperSortingOrder = 100;
+
+        private const string UiFolder = "Assets/UI";
+        private const string ThemePath = UiFolder + "/LayersRuntimeTheme.tss";
+        private const string PanelSettingsPath = UiFolder + "/LayersPanelSettings.asset";
+        private const string MoneyHudLayoutPath = UiFolder + "/HUD/MoneyHud.uxml";
+        private const string MoneyHudPrefabPath = PrefabFolder + "/MoneyHud.prefab";
+        private static readonly Vector2Int UiReferenceResolution = new Vector2Int(1920, 1080);
 
         [MenuItem("Layers/Prototype/Build Scraping Prototype")]
         public static void Build()
@@ -67,6 +77,11 @@ namespace Layers.EditorTools
             AssetDatabase.SaveAssets();
             GetOrCreateScraperPrefab();
 
+            EnsureFolder(UiFolder);
+            GetOrCreatePanelSettings();
+            AssetDatabase.SaveAssets();
+            GetOrCreateMoneyHudPrefab();
+
             AssetDatabase.SaveAssets();
             BuildScene();
 
@@ -80,6 +95,7 @@ namespace Layers.EditorTools
                 {
                     so.FindProperty("displayName").stringValue = "Cheap Paper";
                     so.FindProperty("chunkHp").floatValue = 15f;
+                    so.FindProperty("chunkValue").floatValue = 1f;
                     so.FindProperty("freshColor").colorValue = new Color(0.93f, 0.86f, 0.70f);
                     so.FindProperty("damagedColor").colorValue = new Color(0.68f, 0.56f, 0.40f);
                 });
@@ -89,6 +105,7 @@ namespace Layers.EditorTools
                 {
                     so.FindProperty("displayName").stringValue = "Vinyl";
                     so.FindProperty("chunkHp").floatValue = 60f;
+                    so.FindProperty("chunkValue").floatValue = 4f;
                     so.FindProperty("freshColor").colorValue = new Color(0.36f, 0.62f, 0.58f);
                     so.FindProperty("damagedColor").colorValue = new Color(0.18f, 0.36f, 0.34f);
                 });
@@ -171,7 +188,62 @@ namespace Layers.EditorTools
             SetReference(scraperGo.GetComponent<ScraperInput>(), "worldCamera", cam);
             SetReference(scraperGo.GetComponent<ScraperDamage>(), "surface", wall);
 
+            // Money: the wallet, and the payout that fills it from cleared chunks
+            var moneyGo = new GameObject("Money");
+            var wallet = moneyGo.AddComponent<Wallet>();
+            var payout = moneyGo.AddComponent<ChunkPayout>();
+            SetReference(payout, "wall", wall);
+            SetReference(payout, "wallet", wallet);
+
+            // HUD (prefab instance; the wallet is a scene object, so it is wired here)
+            var hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MoneyHudPrefabPath);
+            var hudGo = (GameObject)PrefabUtility.InstantiatePrefab(hudPrefab, scene);
+            SetReference(hudGo.GetComponent<MoneyLabel>(), "wallet", wallet);
+
             EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+
+        // ---------- UI ----------
+
+        // Same content as the theme Unity creates with a new Panel Settings asset.
+        private static ThemeStyleSheet GetOrCreateTheme()
+        {
+            if (!File.Exists(ThemePath))
+            {
+                File.WriteAllText(ThemePath, "@import url(\"unity-theme://default\");\n");
+                AssetDatabase.ImportAsset(ThemePath);
+            }
+            return AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+        }
+
+        private static void GetOrCreatePanelSettings()
+        {
+            if (AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath) != null) return;
+
+            var panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            panelSettings.themeStyleSheet = GetOrCreateTheme();
+            panelSettings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panelSettings.referenceResolution = UiReferenceResolution;
+            panelSettings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+            panelSettings.match = 0.5f;
+            AssetDatabase.CreateAsset(panelSettings, PanelSettingsPath);
+        }
+
+        private static void GetOrCreateMoneyHudPrefab()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(MoneyHudPrefabPath) != null) return;
+
+            var layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(MoneyHudLayoutPath);
+            if (layout == null) Debug.LogError($"HUD layout not found at {MoneyHudLayoutPath}.");
+
+            var go = new GameObject("MoneyHud");
+            var document = go.AddComponent<UIDocument>();
+            document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            document.visualTreeAsset = layout;
+            go.AddComponent<MoneyLabel>();
+
+            PrefabUtility.SaveAsPrefabAsset(go, MoneyHudPrefabPath);
+            Object.DestroyImmediate(go);
         }
 
         private static void GetOrCreateInputActions()

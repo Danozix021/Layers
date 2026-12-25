@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="MoneyHud.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:Label name="money-label" text="0" class="money" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>
